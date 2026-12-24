@@ -498,8 +498,31 @@ def solve_instance(u, masks):
 
 
 def main():
-    data = list(map(int, sys.stdin.buffer.read().split()))
+    import os
+    # Graders mount one case as /input/<id>.in and read /output/<id>.out
+    # (grade-local passes MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR instead).
+    # Fall back to stdin/stdout only when no input file is present.
+    indir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
+    outdir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    raw = None
+    outpath = None
+    try:
+        names = [n for n in os.listdir(indir) if n.endswith(".in")]
+    except OSError:
+        names = []
+    if names:
+        name = sorted(names)[0]
+        with open(os.path.join(indir, name), "rb") as fh:
+            raw = fh.read()
+        outpath = os.path.join(outdir, name[:-3] + ".out")
+    else:
+        raw = sys.stdin.buffer.read()
+    data = list(map(int, raw.split()))
     if not data:
+        if outpath:
+            os.makedirs(outdir, exist_ok=True)
+            with open(outpath, "w") as fh:
+                fh.write("")
         return
     t = data[0]
     p = 1
@@ -524,9 +547,15 @@ def main():
             p += k
             masks.append(mask)
         out.append(str(solve_instance(u, masks)))
-    sys.stdout.write("\n".join(out))
+    text = "\n".join(out)
     if out:
-        sys.stdout.write("\n")
+        text += "\n"
+    if outpath:
+        os.makedirs(outdir, exist_ok=True)
+        with open(outpath, "w") as fh:
+            fh.write(text)
+    else:
+        sys.stdout.write(text)
 
 
 if __name__ == "__main__":
